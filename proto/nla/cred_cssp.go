@@ -94,12 +94,12 @@ func (req *TSRequest) Read(r io.Reader) {
 	data := (&core.Asn1{}).Read(r)
 	_, err := asn1.Unmarshal(data, req)
 	core.ThrowError(err)
-	glog.Debugf("TsRequest Read: %x", data)
+	glog.Debugf("TsRequest Read: %v bytes", len(data))
 }
 
 func (req *TSRequest) Write(w io.Writer) {
 	data, _ := asn1.Marshal(*req)
-	glog.Debugf("TsRequest Write: %v, %x", len(data), data)
+	glog.Debugf("TsRequest Write: %v bytes", len(data))
 	core.WriteFull(w, data)
 }
 

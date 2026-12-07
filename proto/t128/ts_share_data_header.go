@@ -378,8 +378,53 @@ func NewTsShareDataHeader() *TsShareDataHeader {
 	}
 }
 
+// tsShareDataHeaderWire is the on-wire layout of TsShareDataHeader.
+// The header struct itself cannot be passed to encoding/binary because
+// its unexported compressor field is not fixed-size.
+type tsShareDataHeaderWire struct {
+	SharedId           uint32
+	Padding1           uint8
+	StreamId           uint8
+	UncompressedLength uint16
+	PDUType2           uint8
+	CompressedType     uint8
+	CompressedLength   uint16
+}
+
+func (h *TsShareDataHeader) wire() tsShareDataHeaderWire {
+	return tsShareDataHeaderWire{
+		SharedId:           h.SharedId,
+		Padding1:           h.Padding1,
+		StreamId:           h.StreamId,
+		UncompressedLength: h.UncompressedLength,
+		PDUType2:           h.PDUType2,
+		CompressedType:     h.CompressedType,
+		CompressedLength:   h.CompressedLength,
+	}
+}
+
+func (h *TsShareDataHeader) setWire(w tsShareDataHeaderWire) {
+	h.SharedId = w.SharedId
+	h.Padding1 = w.Padding1
+	h.StreamId = w.StreamId
+	h.UncompressedLength = w.UncompressedLength
+	h.PDUType2 = w.PDUType2
+	h.CompressedType = w.CompressedType
+	h.CompressedLength = w.CompressedLength
+}
+
+// ensureCompressor lazily initializes the compression manager so
+// zero-value headers (e.g. freshly read from the wire) can decompress.
+func (h *TsShareDataHeader) ensureCompressor() {
+	if h.compressor == nil {
+		h.compressor = NewShareDataCompressionManager()
+	}
+}
+
 func (h *TsShareDataHeader) Read(r io.Reader) {
-	core.ReadLE(r, h)
+	var wire tsShareDataHeaderWire
+	core.ReadLE(r, &wire)
+	h.setWire(wire)
 	glog.Debugf("[!] compressedType: %x", h.CompressedType)
 
 	// Check if compression is used
@@ -400,6 +445,8 @@ func (h *TsShareDataHeader) ReadCompressedData(r io.Reader) ([]byte, error) {
 	// Read compressed data
 	compressedData := core.ReadBytes(r, int(h.CompressedLength))
 
+	h.ensureCompressor()
+
 	// Get compression type
 	comprType := h.CompressedType & 0x03 // Lower 2 bits contain compression type
 
@@ -414,7 +461,8 @@ func (h *TsShareDataHeader) ReadCompressedData(r io.Reader) ([]byte, error) {
 
 // Write writes the share data header
 func (h *TsShareDataHeader) Write(w io.Writer) {
-	core.WriteLE(w, h)
+	wire := h.wire()
+	core.WriteLE(w, &wire)
 }
 
 // WriteCompressedData writes and compresses share data
@@ -427,6 +475,8 @@ func (h *TsShareDataHeader) WriteCompressedData(w io.Writer, data []byte) error 
 
 	// Get compression type
 	comprType := h.CompressedType & 0x03 // Lower 2 bits contain compression type
+
+	h.ensureCompressor()
 
 	// Compress the data
 	compressedData, err := h.compressor.Compress(data, comprType)

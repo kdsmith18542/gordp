@@ -62,7 +62,7 @@ func (e *TsFpPointerEvent) Serialize() []byte {
 	core.WriteLE(buff, uint8(FASTPATH_INPUT_EVENT_MOUSE<<5)) // eventHeader: eventFlags=0, eventCode=FASTPATH_INPUT_EVENT_MOUSE
 	core.WriteLE(buff, e)
 
-	glog.Debugf("mouse event: %v - %x", buff.Len(), buff.Bytes())
+	glog.Debugf("mouse event: flags %#x, %v bytes", e.PointerFlags, buff.Len())
 	return buff.Bytes()
 }
 
@@ -110,8 +110,13 @@ func NewFastPathMouseWheelEvent(wheelDelta int16, xPos, yPos uint16) *TsFpPointe
 		flags |= PTRFLAGS_WHEEL_NEGATIVE
 	}
 
-	// Convert wheel delta to rotation value (0-255)
-	rotation := uint16(wheelDelta) & WheelRotationMask
+	// Per MS-RDPBCGR TS_FP_POINTER_EVENT, the wheel rotation occupies
+	// bits 0-7 of pointerFlags (magnitude, 0-255) and bit 8
+	// (PTRFLAGS_WHEEL_NEGATIVE) carries the sign; WheelRotationMask
+	// (0x01FF) spans both. Mask the magnitude to 8 bits so a large
+	// positive delta cannot set the sign bit, and a negative delta
+	// encodes its absolute value instead of two's-complement bits.
+	rotation := uint16(absInt16(wheelDelta)) & 0x00FF
 
 	return NewFastPathPointerEvent(flags|rotation, xPos, yPos)
 }
@@ -123,8 +128,15 @@ func NewFastPathMouseHorizontalWheelEvent(wheelDelta int16, xPos, yPos uint16) *
 		flags |= PTRFLAGS_WHEEL_NEGATIVE
 	}
 
-	// Convert wheel delta to rotation value (0-255)
-	rotation := uint16(wheelDelta) & WheelRotationMask
+	// See NewFastPathMouseWheelEvent for the rotation encoding.
+	rotation := uint16(absInt16(wheelDelta)) & 0x00FF
 
 	return NewFastPathPointerEvent(flags|rotation, xPos, yPos)
+}
+
+func absInt16(v int16) int16 {
+	if v < 0 {
+		return -v
+	}
+	return v
 }

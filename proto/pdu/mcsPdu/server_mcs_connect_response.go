@@ -24,10 +24,10 @@ func (pdu *ServerMcsConnectResponsePDU) Read(r io.Reader) {
 	data := x224.Read(r)
 	glog.Debugf("recv McsConnectResponse: %v", len(data))
 	pdu.McsCrsp.Load(data)
-	glog.Debugf("McsConnectResponse userData: %v - %x", len(pdu.McsCrsp.UserData), pdu.McsCrsp.UserData)
+	glog.Debugf("McsConnectResponse userData: %v bytes", len(pdu.McsCrsp.UserData))
 	rd := bytes.NewReader(pdu.McsCrsp.UserData)
 	data = pdu.GccCrsp.Read(rd)
-	glog.Debugf("McsCRSP: userData: %v - %x", len(data), data)
+	glog.Debugf("McsCRSP: userData: %v bytes", len(data))
 
 	rd = bytes.NewReader(data)
 	for {

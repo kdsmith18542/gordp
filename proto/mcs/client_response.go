@@ -21,7 +21,7 @@ func (cr *ConnectResponse) Load(data []byte) {
 	r := bytes.NewReader(data)
 	userData := ber.ReadApplicationTag(r, MCS_TYPE_CONNECT_RESPONSE)
 
-	glog.Debugf("ConnectResponse UserData: %v - %x", len(userData), userData)
+	glog.Debugf("ConnectResponse UserData: %v bytes", len(userData))
 	r = bytes.NewReader(userData)
 	cr.Result = ber.ReadEnumerated(r)
 	glog.Debugf("cr.result: %v", cr.Result)

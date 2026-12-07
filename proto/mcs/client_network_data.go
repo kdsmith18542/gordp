@@ -50,7 +50,7 @@ func (networkData *ClientNetworkData) Serialize() []byte {
 	for _, v := range networkData.ChannelDefArray {
 		v.Write(buff)
 	}
-	glog.Debugf("clientNetworkData: %x", buff.Bytes())
+	glog.Debugf("clientNetworkData: %v bytes", buff.Len())
 	return buff.Bytes()
 }
 

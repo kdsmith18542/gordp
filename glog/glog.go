@@ -18,7 +18,7 @@ const (
 
 var (
 	logger *log.Logger
-	level  = DEBUG
+	level  = INFO
 )
 
 func init() {
@@ -54,37 +54,37 @@ func Debugf(f string, v ...interface{}) {
 }
 
 func Info(v ...any) {
-	if level <= DEBUG {
+	if level <= INFO {
 		logPrint("[INFO]", v)
 	}
 }
 
 func Infof(f string, v ...interface{}) {
-	if level <= DEBUG {
+	if level <= INFO {
 		logPrint("[INFO]", fmt.Sprintf(f, v...))
 	}
 }
 
 func Warn(v ...any) {
-	if level <= DEBUG {
+	if level <= WARN {
 		logPrint("[WARN]", v)
 	}
 }
 
 func Warnf(f string, v ...interface{}) {
-	if level <= DEBUG {
+	if level <= WARN {
 		logPrint("[WARN]", fmt.Sprintf(f, v...))
 	}
 }
 
 func Error(v ...any) {
-	if level <= DEBUG {
+	if level <= ERROR {
 		logPrint("[ERROR]", v)
 	}
 }
 
 func Errorf(f string, v ...interface{}) {
-	if level <= DEBUG {
+	if level <= ERROR {
 		logPrint("[ERROR]", fmt.Sprintf(f, v...))
 	}
 }

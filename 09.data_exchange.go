@@ -29,7 +29,7 @@ func (c *Client) readPdu() t128.PDU {
 func (c *Client) sendMouseEvent(pointerFlags uint16, xPos, yPos uint16) error {
 	pdu := t128.NewFastPathMouseInputPDU(pointerFlags, xPos, yPos)
 	data := pdu.Serialize()
-	glog.Debugf("send mouse event data: %v - %x:", len(data), data)
+	glog.Debugf("send mouse event data: %v bytes", len(data))
 	_, err := c.stream.Write(data)
 	return err
 }

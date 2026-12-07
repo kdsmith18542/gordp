@@ -16,7 +16,7 @@ type ServerMcsChannelJoinConfirmPDU struct {
 
 func (pdu *ServerMcsChannelJoinConfirmPDU) Read(r io.Reader) {
 	data := x224.Read(r)
-	glog.Debugf("read channel join confirm: %v - %x", len(data), data)
+	glog.Debugf("read channel join confirm: %v bytes", len(data))
 	pdu.McsCJcf.Read(bytes.NewReader(data))
 	glog.Debugf("mcsCJcf: %+v", pdu.McsCJcf)
 }

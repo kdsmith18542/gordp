@@ -59,6 +59,17 @@ func Try(fn func()) (err error) {
 	return nil
 }
 
+// TryCatch executes fn and, if it panics, passes the recovered value
+// to catch instead of propagating the panic.
+func TryCatch(fn func(), catch func(e any)) {
+	defer func() {
+		if r := recover(); r != nil {
+			catch(r)
+		}
+	}()
+	fn()
+}
+
 // TryWithContext executes a function with context and recovers from panics
 func TryWithContext(ctx interface{ Done() <-chan struct{} }, fn func()) (err error) {
 	defer func() {

@@ -61,7 +61,7 @@ func (d *TsConfirmActivePduData) Write(w io.Writer) {
 	core.WriteFull(w, capsBytes)
 
 	glog.Debugf("caps: %v", len(d.CapabilitySets))
-	glog.Debugf("capsByte: %v - %x", len(capsBytes), capsBytes)
+	glog.Debugf("capsByte: %v bytes", len(capsBytes))
 }
 
 func (d *TsConfirmActivePduData) Serialize() []byte {

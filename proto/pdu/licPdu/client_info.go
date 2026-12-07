@@ -45,7 +45,7 @@ func (pdu *ClientInfoPDU) Serialize() []byte {
 	buff := new(bytes.Buffer)
 	pdu.SecurityHeader.Write(buff)
 	pdu.InfoPacket.Write(buff)
-	glog.Debugf("client info pdu data: %v - %x", buff.Len(), buff.Bytes())
+	glog.Debugf("client info pdu data: %v bytes", buff.Len())
 	return buff.Bytes()
 }
 

@@ -9,7 +9,6 @@ import (
 
 	"github.com/kdsmith18542/gordp"
 	"github.com/kdsmith18542/gordp/config"
-	"github.com/kdsmith18542/gordp/gateway/webrtc"
 	"github.com/kdsmith18542/gordp/management"
 	"github.com/kdsmith18542/gordp/mobile"
 )
@@ -273,19 +272,10 @@ type GatewayModule struct{}
 
 // Register registers gateway services
 func (gm *GatewayModule) Register(container *Container) error {
-	// Register WebRTC gateway
-	container.RegisterFactory("webrtc_gateway", func(c *Container) (interface{}, error) {
-		gatewayConfig := &webrtc.GatewayConfig{
-			Port:           8080,
-			MaxConnections: 100,
-			SessionTimeout: 30 * time.Minute,
-			EnableCORS:     true,
-			StaticPath:     "./gateway/webrtc/web",
-		}
-
-		return webrtc.NewWebRTCGateway(gatewayConfig), nil
-	})
-
+	// The WebRTC gateway package (gateway/webrtc) does not exist in
+	// this repository, so this module registers nothing. It is kept
+	// so NewApplication's module list stays stable if the gateway is
+	// ever implemented.
 	return nil
 }
 

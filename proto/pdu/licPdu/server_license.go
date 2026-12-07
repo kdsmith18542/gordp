@@ -21,7 +21,7 @@ func (p *ServerLicensingPDU) Read(r io.Reader) {
 	//channelId, data := p.McsSDin.Read(r)
 	channelId, data := p.McsSDin.Read(r)
 	core.ThrowIf(channelId != mcs.MCS_CHANNEL_GLOBAL, "invalid channel id")
-	glog.Debugf("mcs read: [%v] %v - %x", channelId, len(data), data)
+	glog.Debugf("mcs read: channel %v, %v bytes", channelId, len(data))
 	r = bytes.NewReader(data)
 	p.SecurityHeader.Read(r)
 	core.ThrowIf(p.SecurityHeader.Flags&sec.SEC_LICENSE_PKT == 0, "invalid security header")

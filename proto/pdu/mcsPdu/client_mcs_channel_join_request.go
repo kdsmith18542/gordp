@@ -15,6 +15,6 @@ type ClientMcsChannelJoinRequestPDU struct {
 func (pdu *ClientMcsChannelJoinRequestPDU) JoinChannel(w io.Writer, userId, channelId uint16) {
 	mcsCJrq := mcs.NewClientChannelJoin(userId, channelId)
 	data := mcsCJrq.Serialize()
-	glog.Debugf("send join channel request: %v - %x", len(data), data)
+	glog.Debugf("send join channel request: %v bytes", len(data))
 	x224.Write(w, data)
 }

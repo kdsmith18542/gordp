@@ -9,8 +9,6 @@ import (
 	"github.com/kdsmith18542/gordp"
 	"github.com/kdsmith18542/gordp/gui/connection"
 	"github.com/kdsmith18542/gordp/gui/display"
-	"github.com/kdsmith18542/gordp/gui/favorites"
-	"github.com/kdsmith18542/gordp/gui/history"
 	"github.com/kdsmith18542/gordp/gui/input"
 	"github.com/kdsmith18542/gordp/gui/multimonitor"
 	"github.com/kdsmith18542/gordp/gui/performance"
@@ -49,10 +47,6 @@ type MainWindow struct {
 	// Phase 5 features
 	performanceMonitor *performance.PerformanceMonitor
 	performanceDialog  *performance.PerformanceDialog
-	connectionHistory  *history.ConnectionHistory
-	historyDialog      *history.HistoryDialog
-	favoritesManager   *favorites.FavoritesManager
-	favoritesDialog    *favorites.FavoritesDialog
 
 	// State
 	isConnected  bool
@@ -91,10 +85,6 @@ func NewMainWindow() *MainWindow {
 	// Initialize Phase 5 features
 	window.performanceMonitor = performance.NewPerformanceMonitor()
 	window.performanceDialog = performance.NewPerformanceDialog(window.performanceMonitor)
-	window.connectionHistory = history.NewConnectionHistory()
-	window.historyDialog = history.NewHistoryDialog(window.connectionHistory)
-	window.favoritesManager = favorites.NewFavoritesManager()
-	window.favoritesDialog = favorites.NewFavoritesDialog(window.favoritesManager)
 
 	// Initialize connection statistics
 	window.initializeConnectionStats()
@@ -161,15 +151,13 @@ func (w *MainWindow) showMainMenu() {
 	} else {
 		fmt.Println("Status: Disconnected")
 		fmt.Println("\n1. Connect")
-		fmt.Println("2. Favorites")
-		fmt.Println("3. Connection History")
-		fmt.Println("4. Settings")
-		fmt.Println("5. Multi-Monitor Setup")
-		fmt.Println("6. Plugin Management")
-		fmt.Println("7. Connection Statistics")
-		fmt.Println("8. Exit")
+		fmt.Println("2. Settings")
+		fmt.Println("3. Multi-Monitor Setup")
+		fmt.Println("4. Plugin Management")
+		fmt.Println("5. Connection Statistics")
+		fmt.Println("6. Exit")
 
-		fmt.Print("\nSelect option (1-8): ")
+		fmt.Print("\nSelect option (1-6): ")
 		var choice string
 		fmt.Scanln(&choice)
 
@@ -177,18 +165,14 @@ func (w *MainWindow) showMainMenu() {
 		case "1":
 			w.connect()
 		case "2":
-			w.showFavorites()
-		case "3":
-			w.showConnectionHistory()
-		case "4":
 			w.showSettings()
-		case "5":
+		case "3":
 			w.showMultiMonitor()
-		case "6":
+		case "4":
 			w.showPluginManagement()
-		case "7":
+		case "5":
 			w.showConnectionStatistics()
-		case "8":
+		case "6":
 			w.exit()
 		default:
 			fmt.Println("Invalid option. Please try again.")
@@ -649,18 +633,6 @@ func (w *MainWindow) showPerformanceMonitoring() {
 	}
 
 	w.performanceDialog.Show()
-}
-
-// showFavorites shows the favorites dialog
-func (w *MainWindow) showFavorites() {
-	fmt.Println("\n=== Favorites ===")
-	w.favoritesDialog.Show()
-}
-
-// showConnectionHistory shows the connection history dialog
-func (w *MainWindow) showConnectionHistory() {
-	fmt.Println("\n=== Connection History ===")
-	w.historyDialog.Show()
 }
 
 // exit exits the application

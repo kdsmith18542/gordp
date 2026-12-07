@@ -106,7 +106,7 @@ func Write(w io.Writer, caps []TsCapsSet) {
 	for _, c := range caps {
 		core.WriteLE(w, c.Type())
 		capBytes := capSerialize(c)
-		glog.Debugf("cap: %x, %v, %x", c.Type(), len(capBytes), capBytes)
+		glog.Debugf("cap: type %x, %v bytes", c.Type(), len(capBytes))
 		core.WriteLE(w, uint16(len(capBytes)+4))
 		core.WriteFull(w, capBytes)
 	}

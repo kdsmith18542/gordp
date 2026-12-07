@@ -73,7 +73,7 @@ func (d *PerformanceDialog) showCurrentPerformance() {
 
 	fmt.Println("\n--- Current Performance ---")
 	fmt.Printf("FPS: %.1f\n", metrics.FPS)
-	fmt.Printf("Latency: %.0fms\n", metrics.Latency.Milliseconds())
+	fmt.Printf("Latency: %dms\n", metrics.Latency.Milliseconds())
 	fmt.Printf("Bandwidth: %.2f Mbps\n", metrics.Bandwidth)
 	fmt.Printf("Compression: %.1f%%\n", metrics.Compression)
 	fmt.Printf("Memory Usage: %.1f MB\n", float64(metrics.MemoryUsage)/1024/1024)
@@ -112,15 +112,15 @@ func (d *PerformanceDialog) showPerformanceHistory() {
 	avg10min := d.monitor.GetAverageMetrics(10 * time.Minute)
 
 	fmt.Println("1 Minute Average:")
-	fmt.Printf("  FPS: %.1f, Latency: %.0fms, Memory: %.1f MB\n",
+	fmt.Printf("  FPS: %.1f, Latency: %dms, Memory: %.1f MB\n",
 		avg1min.FPS, avg1min.Latency.Milliseconds(), float64(avg1min.MemoryUsage)/1024/1024)
 
 	fmt.Println("5 Minute Average:")
-	fmt.Printf("  FPS: %.1f, Latency: %.0fms, Memory: %.1f MB\n",
+	fmt.Printf("  FPS: %.1f, Latency: %dms, Memory: %.1f MB\n",
 		avg5min.FPS, avg5min.Latency.Milliseconds(), float64(avg5min.MemoryUsage)/1024/1024)
 
 	fmt.Println("10 Minute Average:")
-	fmt.Printf("  FPS: %.1f, Latency: %.0fms, Memory: %.1f MB\n",
+	fmt.Printf("  FPS: %.1f, Latency: %dms, Memory: %.1f MB\n",
 		avg10min.FPS, avg10min.Latency.Milliseconds(), float64(avg10min.MemoryUsage)/1024/1024)
 
 	fmt.Println("\nPress Enter to continue...")
@@ -204,7 +204,7 @@ func (d *PerformanceDialog) showPerformanceReport() {
 	current := report["current"].(map[string]interface{})
 	fmt.Println("Current Metrics:")
 	fmt.Printf("  FPS: %.1f\n", current["fps"])
-	fmt.Printf("  Latency: %.0fms\n", current["latency_ms"])
+	fmt.Printf("  Latency: %dms\n", current["latency_ms"])
 	fmt.Printf("  Bandwidth: %.2f Mbps\n", current["bandwidth_mbps"])
 	fmt.Printf("  Compression: %.1f%%\n", current["compression_pct"])
 	fmt.Printf("  Memory: %.1f MB\n", current["memory_mb"])
@@ -216,13 +216,13 @@ func (d *PerformanceDialog) showPerformanceReport() {
 	// 1-minute average
 	avg1min := report["average_1min"].(map[string]interface{})
 	fmt.Println("\n1-Minute Average:")
-	fmt.Printf("  FPS: %.1f, Latency: %.0fms, Memory: %.1f MB\n",
+	fmt.Printf("  FPS: %.1f, Latency: %dms, Memory: %.1f MB\n",
 		avg1min["fps"], avg1min["latency_ms"], avg1min["memory_mb"])
 
 	// 5-minute average
 	avg5min := report["average_5min"].(map[string]interface{})
 	fmt.Println("5-Minute Average:")
-	fmt.Printf("  FPS: %.1f, Latency: %.0fms, Memory: %.1f MB\n",
+	fmt.Printf("  FPS: %.1f, Latency: %dms, Memory: %.1f MB\n",
 		avg5min["fps"], avg5min["latency_ms"], avg5min["memory_mb"])
 
 	// System info

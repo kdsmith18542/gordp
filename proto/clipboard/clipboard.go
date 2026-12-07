@@ -147,15 +147,15 @@ func ReadClipboardMessage(r io.Reader) (*ClipboardMessage, error) {
 	msg := &ClipboardMessage{}
 
 	// Read message header
-	if err := core.ReadLE(r, &msg.MessageType); err != nil {
+	if err := core.ReadLEErr(r, &msg.MessageType); err != nil {
 		return nil, fmt.Errorf("failed to read message type: %v", err)
 	}
 
-	if err := core.ReadLE(r, &msg.MessageFlags); err != nil {
+	if err := core.ReadLEErr(r, &msg.MessageFlags); err != nil {
 		return nil, fmt.Errorf("failed to read message flags: %v", err)
 	}
 
-	if err := core.ReadLE(r, &msg.DataLength); err != nil {
+	if err := core.ReadLEErr(r, &msg.DataLength); err != nil {
 		return nil, fmt.Errorf("failed to read data length: %v", err)
 	}
 
@@ -238,7 +238,7 @@ func (cm *ClipboardManager) handleFormatList(msg *ClipboardMessage) error {
 
 	for reader.Len() > 0 {
 		var formatID ClipboardFormat
-		if err := core.ReadLE(reader, &formatID); err != nil {
+		if err := core.ReadLEErr(reader, &formatID); err != nil {
 			break
 		}
 		formats = append(formats, formatID)

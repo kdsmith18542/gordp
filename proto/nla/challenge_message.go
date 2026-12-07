@@ -87,7 +87,7 @@ func (m *ChallengeMessage) getTimestamp(data []byte) []byte {
 
 func (m *ChallengeMessage) getTargetInfo() ([]byte, []byte) {
 	data := m.GetField(m.Optional.Payload, m.BaseLen(), &m.Must.TargetInfo)
-	glog.Debugf("targetInfo: %x", data)
+	glog.Debugf("targetInfo: %v bytes", len(data))
 	if tm := m.getTimestamp(data); tm != nil {
 		glog.Debugf("get timestamp %v", tm)
 		return data, tm

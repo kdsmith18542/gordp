@@ -214,7 +214,7 @@ func readPDU(r io.Reader, typ uint16) PDU {
 func readMcsSdin(r io.Reader) []byte {
 	var mcsSDin mcs.ReceiveDataResponse
 	channelId, data := mcsSDin.Read(r)
-	glog.Debugf("read pdu from channel: %v, %x", channelId, data)
+	glog.Debugf("read pdu from channel: %v, %v bytes", channelId, len(data))
 	return data
 }
 
@@ -241,7 +241,7 @@ func WritePDU(w io.Writer, userId uint16, pdu PDU) {
 		PDUSource:   userId,
 		TotalLength: uint16(len(data) + 6),
 	}
-	glog.Debugf("pdu.Serialize: %v - %x", len(data), data)
+	glog.Debugf("pdu.Serialize: type %v, %v bytes", pdu.Type(), len(data))
 
 	mcsSDrq := mcs.NewSendDataRequest(userId, mcs.MCS_CHANNEL_GLOBAL)
 	data = mcsSDrq.Serialize(append(header.Serialize(), data...))

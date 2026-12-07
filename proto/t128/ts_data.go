@@ -28,7 +28,7 @@ func (t *TsDataPduData) Read(r io.Reader) PDU {
 
 func (t *TsDataPduData) Serialize() []byte {
 	buff := new(bytes.Buffer)
-	core.WriteLE(buff, t.Header)
+	t.Header.Write(buff)
 	core.WriteFull(buff, t.PduData)
 	return buff.Bytes()
 }
@@ -36,7 +36,7 @@ func (t *TsDataPduData) Serialize() []byte {
 func NewDataPdu(pdu DataPDU, shareId uint32) *TsDataPduData {
 	dataPdu := &TsDataPduData{}
 	dataPdu.PduData = pdu.Serialize()
-	glog.Debugf("data@DataPDU: %v - %x", len(dataPdu.PduData), dataPdu.PduData)
+	glog.Debugf("data@DataPDU: type2 %v, %v bytes", pdu.Type2(), len(dataPdu.PduData))
 
 	dataPdu.Header.StreamId = STREAM_LOW
 	dataPdu.Header.SharedId = shareId

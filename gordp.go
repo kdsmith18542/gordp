@@ -43,6 +43,13 @@ type Option struct {
 
 	ConnectTimeout time.Duration
 
+	// InsecureSkipVerify disables TLS certificate verification for
+	// PROTOCOL_SSL / PROTOCOL_HYBRID connections. It defaults to false:
+	// the server certificate is verified against the system roots with
+	// the dial host as ServerName. Set it only for servers with
+	// self-signed certificates confirmed out of band.
+	InsecureSkipVerify bool
+
 	// Multi-monitor configuration (optional)
 	Monitors []mcs.MonitorLayout
 }
@@ -187,6 +194,7 @@ func (c *Client) Connect() error {
 		}
 
 		c.stream = core.NewStream(c.option.Addr, c.option.ConnectTimeout)
+		c.stream.InsecureSkipVerify = c.option.InsecureSkipVerify
 		c.negotiation()
 		c.basicSettingsExchange()
 		c.channelConnect()
@@ -208,6 +216,7 @@ func (c *Client) ConnectWithContext(ctx context.Context) error {
 		}
 
 		c.stream = core.NewStream(c.option.Addr, c.option.ConnectTimeout)
+		c.stream.InsecureSkipVerify = c.option.InsecureSkipVerify
 		c.negotiation()
 		c.basicSettingsExchange()
 		c.channelConnect()
@@ -527,6 +536,9 @@ func (c *Client) tryHandleVirtualChannelPDU(pdu interface{}) {
 
 // SendVirtualChannelData sends data on a named virtual channel
 func (c *Client) SendVirtualChannelData(channelName string, data []byte, flags uint32) error {
+	if c.stream == nil {
+		return fmt.Errorf("no active connection")
+	}
 	ch, ok := c.vcManager.GetChannelByName(channelName)
 	if !ok {
 		return fmt.Errorf("unknown virtual channel: %s", channelName)
@@ -774,12 +786,22 @@ func (c *Client) RegisterDynamicVirtualChannelHandler(channelName string, handle
 	return nil
 }
 
-// ListDynamicVirtualChannels returns a list of currently open DVCs
+// ListDynamicVirtualChannels returns the names of dynamic virtual
+// channels that are open or have a registered handler.
 func (c *Client) ListDynamicVirtualChannels() []string {
-	// Pre-allocate slice with exact capacity to avoid reallocations
-	channels := make([]string, 0, len(c.dvcManager.Channels))
+	seen := make(map[string]struct{}, len(c.dvcManager.Channels)+len(c.dvcHandlers))
+	channels := make([]string, 0, len(c.dvcManager.Channels)+len(c.dvcHandlers))
 	for _, ch := range c.dvcManager.Channels {
-		channels = append(channels, ch.ChannelName)
+		if _, dup := seen[ch.ChannelName]; !dup {
+			seen[ch.ChannelName] = struct{}{}
+			channels = append(channels, ch.ChannelName)
+		}
+	}
+	for name := range c.dvcHandlers {
+		if _, dup := seen[name]; !dup {
+			seen[name] = struct{}{}
+			channels = append(channels, name)
+		}
 	}
 	return channels
 }
@@ -794,8 +816,12 @@ func (c *Client) RegisterClipboardHandler(handler clipboard.ClipboardHandler) er
 	return nil
 }
 
-// IsClipboardChannelOpen returns true if the cliprdr channel is registered and ready
+// IsClipboardChannelOpen returns true if the cliprdr channel is registered and ready.
+// A pre-registered channel is not open until a connection exists.
 func (c *Client) IsClipboardChannelOpen() bool {
+	if c.stream == nil {
+		return false
+	}
 	_, ok := c.vcManager.GetChannelByName(virtualchannel.CHANNEL_NAME_CLIPRDR)
 	return ok
 }
@@ -810,8 +836,12 @@ func (c *Client) RegisterDeviceHandler(handler device.DeviceHandler) error {
 	return nil
 }
 
-// IsDeviceChannelOpen returns true if the rdpdr channel is registered and ready
+// IsDeviceChannelOpen returns true if the rdpdr channel is registered and ready.
+// A pre-registered channel is not open until a connection exists.
 func (c *Client) IsDeviceChannelOpen() bool {
+	if c.stream == nil {
+		return false
+	}
 	_, ok := c.vcManager.GetChannelByName(virtualchannel.CHANNEL_NAME_RDPDR)
 	return ok
 }

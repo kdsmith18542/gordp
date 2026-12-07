@@ -33,7 +33,7 @@ func (c *Client) switchNLA() {
 	// 读取 PubKeyAuth
 	tsReq := &nla.TSRequest{}
 	tsReq.Read(c.stream)
-	glog.Debug("PubKeyAuth:", tsReq.PubKeyAuth)
+	glog.Debugf("PubKeyAuth: %v bytes", len(tsReq.PubKeyAuth))
 
 	// 发送 Credentials
 	tpCred := nla.TSPasswordCreds{
@@ -61,6 +61,10 @@ func (c *Client) negotiation() {
 
 	switch resPdu.ProtocolNeg.Result {
 	case connPdu.PROTOCOL_RDP:
+		// Standard RDP Security (RC4 security exchange, 04.security_commencement.go)
+		// is not implemented. Continuing would send the Client Info PDU —
+		// including the password — over plain TCP, so fail closed.
+		core.Throw("Standard RDP Security (PROTOCOL_RDP) is not implemented; refusing to send credentials unencrypted (server must support PROTOCOL_SSL or PROTOCOL_HYBRID)")
 	case connPdu.PROTOCOL_SSL:
 		c.stream.SwitchSSL()
 	case connPdu.PROTOCOL_HYBRID:

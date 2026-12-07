@@ -33,7 +33,7 @@ func (p *DomainParameters) Serialize() []byte {
 	// Pre-allocate buffer: 8 integers, typically 3-5 bytes each in BER encoding
 	buff := bytes.NewBuffer(make([]byte, 0, 40))
 	p.Write(buff)
-	glog.Debugf("DomainParameters: %x", buff.Bytes())
+	glog.Debugf("DomainParameters: %v bytes", buff.Len())
 	return buff.Bytes()
 }
 

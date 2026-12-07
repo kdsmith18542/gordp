@@ -457,7 +457,7 @@ func (c *Client) sendInputEvent(event t128.TsFpInputEvent) error {
 
 	// Get the current stream
 	stream := c.stream
-	if stream == nil {
+	if !stream.IsOpen() {
 		return fmt.Errorf("no active connection")
 	}
 

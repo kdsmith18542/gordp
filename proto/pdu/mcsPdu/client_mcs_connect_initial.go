@@ -29,7 +29,7 @@ func (pdu *ClientMcsConnectInitialPDU) Write(w io.Writer) {
 	arr = append(arr, pdu.ClientNetworkData.Serialize())
 	arr = append(arr, pdu.ClientSecurityData.Serialize())
 	pdu.McsCi.UserData = pdu.GccCCrq.Serialize(bytes.Join(arr, nil))
-	glog.Debugf("GccCCrq: %x", pdu.McsCi.UserData)
+	glog.Debugf("GccCCrq: %v bytes", len(pdu.McsCi.UserData))
 	x224.Write(w, pdu.McsCi.Serialize())
 }
 

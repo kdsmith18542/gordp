@@ -43,14 +43,14 @@ func Connect(w io.Writer, pduType uint8, data []byte) {
 	buf := bytes.NewBuffer(make([]byte, 0, 7+len(data)))
 	header.Write(buf)
 	core.WriteFull(buf, data)
-	glog.Debugf("x224 write: %x", buf.Bytes())
+	glog.Debugf("x224 write: %v bytes", buf.Len())
 	tpkt.Write(w, buf.Bytes())
 }
 
 // ReadConfirm TPDU type and data
 func ReadConfirm(r io.Reader) (uint8, []byte) {
 	data := tpkt.Read(r)
-	glog.Debugf("x224 read: %x", data)
+	glog.Debugf("x224 read: %v bytes", len(data))
 	buf := bytes.NewBuffer(data)
 	header := &Header{}
 	header.Read(buf)
@@ -60,7 +60,7 @@ func ReadConfirm(r io.Reader) (uint8, []byte) {
 
 func Write(w io.Writer, data []byte) {
 	var arr = [][]byte{{2, TPDU_DATA, 0x80}, data}
-	glog.Debugf("x224 write %v - %x", len(data)+3, bytes.Join(arr, nil))
+	glog.Debugf("x224 write: %v bytes", len(data)+3)
 	tpkt.Write(w, bytes.Join(arr, nil))
 }
 
@@ -69,6 +69,6 @@ func Read(r io.Reader) []byte {
 	if len(data) <= 3 || !bytes.Equal(data[:3], []byte{2, TPDU_DATA, 0x80}) {
 		core.Throw(fmt.Errorf("invalid x224 header"))
 	}
-	glog.Debugf("x224 read %v - %x", len(data[3:]), data[3:])
+	glog.Debugf("x224 read: %v bytes", len(data[3:]))
 	return data[3:]
 }

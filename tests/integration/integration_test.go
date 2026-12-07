@@ -60,7 +60,9 @@ func TestIntegration_BasicConnection(t *testing.T) {
 	client.Close()
 
 	// Verify client count
-	assert.Equal(t, 0, server.GetConnectedClients(), "No clients should be connected")
+	require.Eventually(t, func() bool {
+		return server.GetConnectedClients() == 0
+	}, 5*time.Second, 50*time.Millisecond, "No clients should be connected")
 }
 
 // TestIntegration_ServerInfrastructure tests the mock server infrastructure
@@ -151,7 +153,9 @@ func TestIntegration_MultipleConnections(t *testing.T) {
 	}
 
 	// Verify no clients connected
-	assert.Equal(t, 0, server.GetConnectedClients(), "No clients should be connected")
+	require.Eventually(t, func() bool {
+		return server.GetConnectedClients() == 0
+	}, 5*time.Second, 50*time.Millisecond, "No clients should be connected")
 }
 
 // TestIntegration_ServerShutdown tests server shutdown behavior
@@ -280,8 +284,9 @@ func TestIntegration_ErrorHandling(t *testing.T) {
 	// Wait for server to start
 	time.Sleep(100 * time.Millisecond)
 
-	// Test connection limit
+	// Test connection limit (separate port: server already holds 3389)
 	serverConfig.MaxConnections = 0
+	serverConfig.Port = 3390
 	server2 := NewMockRDPServer(serverConfig)
 	err = server2.Start()
 	require.NoError(t, err)
@@ -292,7 +297,7 @@ func TestIntegration_ErrorHandling(t *testing.T) {
 
 	// Try to connect - should be rejected
 	client := gordp.NewClient(&gordp.Option{
-		Addr:           "localhost:3389",
+		Addr:           "localhost:3390",
 		UserName:       "testuser",
 		Password:       "testpass",
 		ConnectTimeout: 5 * time.Second,
@@ -307,15 +312,16 @@ func TestIntegration_ErrorHandling(t *testing.T) {
 	server2Events := server2.GetEvents()
 	assert.Greater(t, len(server2Events), 0, "Server should have events")
 
-	// Check for connection rejected event
-	hasRejectEvent := false
-	for _, event := range server2Events {
-		if event.Type == "connection_rejected" {
-			hasRejectEvent = true
-			break
+	// Check for connection rejected event (logged asynchronously by
+	// the accept loop, so poll briefly)
+	require.Eventually(t, func() bool {
+		for _, event := range server2.GetEvents() {
+			if event.Type == "connection_rejected" {
+				return true
+			}
 		}
-	}
-	assert.True(t, hasRejectEvent, "Server should have rejected connection")
+		return false
+	}, 5*time.Second, 50*time.Millisecond, "Server should have rejected connection")
 
 	client.Close()
 }
@@ -380,7 +386,9 @@ func TestIntegration_Performance(t *testing.T) {
 	}
 
 	// Verify no clients connected
-	assert.Equal(t, 0, server.GetConnectedClients(), "No clients should be connected")
+	require.Eventually(t, func() bool {
+		return server.GetConnectedClients() == 0
+	}, 5*time.Second, 50*time.Millisecond, "No clients should be connected")
 }
 
 // BenchmarkIntegration_Connection benchmarks connection handling

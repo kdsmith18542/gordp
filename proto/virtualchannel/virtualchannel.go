@@ -144,15 +144,15 @@ func ReadVirtualChannelPacket(r io.Reader) (*VirtualChannelPacket, error) {
 	packet := &VirtualChannelPacket{}
 
 	// Read packet header
-	if err := core.ReadLE(r, &packet.Length); err != nil {
+	if err := core.ReadLEErr(r, &packet.Length); err != nil {
 		return nil, fmt.Errorf("failed to read packet length: %v", err)
 	}
 
-	if err := core.ReadLE(r, &packet.Flags); err != nil {
+	if err := core.ReadLEErr(r, &packet.Flags); err != nil {
 		return nil, fmt.Errorf("failed to read packet flags: %v", err)
 	}
 
-	if err := core.ReadLE(r, &packet.ChannelID); err != nil {
+	if err := core.ReadLEErr(r, &packet.ChannelID); err != nil {
 		return nil, fmt.Errorf("failed to read channel ID: %v", err)
 	}
 

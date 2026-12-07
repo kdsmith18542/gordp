@@ -34,7 +34,7 @@ func Read(r io.Reader) []byte {
 	_, err := io.ReadFull(r, buff)
 	core.ThrowError(err)
 	glog.Debugf("tpkt read header: %v", header)
-	glog.Debugf("tpkt read data: %x", buff)
+	glog.Debugf("tpkt read data: %v bytes", len(buff))
 	return buff
 }
 
@@ -44,6 +44,6 @@ func Write(w io.Writer, data []byte) {
 	header := &Header{Version: 3, Reserved: 0, Length: uint16(len(data) + 4)}
 	header.Write(w)
 	glog.Debugf("tpkt write header: %+v", header)
-	glog.Debugf("tpkt write data: %x", data)
+	glog.Debugf("tpkt write data: %v bytes", len(data))
 	core.WriteFull(w, data)
 }

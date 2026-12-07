@@ -177,12 +177,16 @@ func (bcm *BitmapCacheManager) GetCacheStats() map[string]interface{} {
 
 	for i, cache := range bcm.caches {
 		cacheName := fmt.Sprintf("cache_%d", i)
+		hitRate := 0.0
+		if total := cache.HitCount + cache.MissCount; total > 0 {
+			hitRate = float64(cache.HitCount) / float64(total) * 100
+		}
 		stats[cacheName] = map[string]interface{}{
 			"entries":     len(cache.Entries),
 			"max_entries": cache.MaxEntries,
 			"hit_count":   cache.HitCount,
 			"miss_count":  cache.MissCount,
-			"hit_rate":    float64(cache.HitCount) / float64(cache.HitCount+cache.MissCount) * 100,
+			"hit_rate":    hitRate,
 		}
 	}
 

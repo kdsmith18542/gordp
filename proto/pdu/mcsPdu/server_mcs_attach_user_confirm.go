@@ -16,6 +16,6 @@ type ServerMcsAttachUserConfirmPDU struct {
 
 func (pdu *ServerMcsAttachUserConfirmPDU) Read(r io.Reader) {
 	data := x224.Read(r)
-	glog.Debugf("receive attach user confirm: %v - %x", len(data), data)
+	glog.Debugf("receive attach user confirm: %v bytes", len(data))
 	pdu.McsAUcf.Read(bytes.NewReader(data))
 }

@@ -228,8 +228,8 @@ func (c *Client) ConnectWithContext(ctx context.Context) error {
 }
 
 func (c *Client) Close() {
-	c.cancel() // Cancel the context
-	c.stream.Close()
+	c.cancel()       // Cancel the context
+	c.stream.Close() // nil-safe
 }
 
 // Context returns the client's context
@@ -536,7 +536,7 @@ func (c *Client) tryHandleVirtualChannelPDU(pdu interface{}) {
 
 // SendVirtualChannelData sends data on a named virtual channel
 func (c *Client) SendVirtualChannelData(channelName string, data []byte, flags uint32) error {
-	if c.stream == nil {
+	if !c.stream.IsOpen() {
 		return fmt.Errorf("no active connection")
 	}
 	ch, ok := c.vcManager.GetChannelByName(channelName)
@@ -819,7 +819,7 @@ func (c *Client) RegisterClipboardHandler(handler clipboard.ClipboardHandler) er
 // IsClipboardChannelOpen returns true if the cliprdr channel is registered and ready.
 // A pre-registered channel is not open until a connection exists.
 func (c *Client) IsClipboardChannelOpen() bool {
-	if c.stream == nil {
+	if !c.stream.IsOpen() {
 		return false
 	}
 	_, ok := c.vcManager.GetChannelByName(virtualchannel.CHANNEL_NAME_CLIPRDR)
@@ -839,7 +839,7 @@ func (c *Client) RegisterDeviceHandler(handler device.DeviceHandler) error {
 // IsDeviceChannelOpen returns true if the rdpdr channel is registered and ready.
 // A pre-registered channel is not open until a connection exists.
 func (c *Client) IsDeviceChannelOpen() bool {
-	if c.stream == nil {
+	if !c.stream.IsOpen() {
 		return false
 	}
 	_, ok := c.vcManager.GetChannelByName(virtualchannel.CHANNEL_NAME_RDPDR)

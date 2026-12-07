@@ -3,6 +3,8 @@ package gordp
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"strings"
 	"testing"
@@ -92,11 +94,7 @@ func TestClientCreation(t *testing.T) {
 
 // TestKeyboardInput tests keyboard input functionality
 func TestKeyboardInput(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test basic key press
 	err := client.SendKeyPress('a', t128.ModifierKey{})
@@ -172,13 +170,12 @@ func TestMouseInput(t *testing.T) {
 		expected := uint16(t128.PTRFLAGS_WHEEL) | (uint16(wheelDelta) & t128.WheelRotationMask)
 		assert.Equal(t, expected, event.PointerFlags)
 
-		// Test vertical wheel down. Per MS-RDPBCGR TS_FP_POINTER_EVENT
-		// the rotation magnitude occupies bits 0-7 and bit 8
-		// (PTRFLAGS_WHEEL_NEGATIVE) is the sign, so -120 encodes as
-		// sign + magnitude 120 (0x378), not two's-complement bits.
+		// Test vertical wheel down. The rotation field (0x01FF) is a 9-bit
+		// two's-complement value whose sign bit is PTRFLAGS_WHEEL_NEGATIVE,
+		// so -120 encodes as 0x188 (flags 0x0388), matching FreeRDP/mstsc.
 		wheelDelta = -120
 		event = t128.NewFastPathMouseWheelEvent(wheelDelta, 100, 200)
-		expected = uint16(t128.PTRFLAGS_WHEEL|t128.PTRFLAGS_WHEEL_NEGATIVE) | 120
+		expected = uint16(t128.PTRFLAGS_WHEEL) | 0x0188
 		assert.Equal(t, expected, event.PointerFlags)
 
 		// Test horizontal wheel
@@ -187,10 +184,10 @@ func TestMouseInput(t *testing.T) {
 		expected = uint16(t128.PTRFLAGS_HWHEEL) | (uint16(wheelDelta) & t128.WheelRotationMask)
 		assert.Equal(t, expected, event.PointerFlags)
 
-		// Test horizontal wheel negative (sign + magnitude, as above)
+		// Test horizontal wheel negative (9-bit two's complement, as above)
 		wheelDelta = -120
 		event = t128.NewFastPathMouseHorizontalWheelEvent(wheelDelta, 100, 200)
-		expected = uint16(t128.PTRFLAGS_HWHEEL|t128.PTRFLAGS_WHEEL_NEGATIVE) | 120
+		expected = uint16(t128.PTRFLAGS_HWHEEL) | 0x0188
 		assert.Equal(t, expected, event.PointerFlags)
 	})
 
@@ -252,11 +249,7 @@ func TestMouseInputMethods(t *testing.T) {
 
 // TestKeyboardModifiers tests keyboard modifier combinations
 func TestKeyboardModifiers(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test Ctrl combinations
 	err := client.SendCtrlKey('a')
@@ -340,11 +333,7 @@ func TestMouseButtonEvents(t *testing.T) {
 
 // TestEnhancedKeyboardFeatures tests enhanced keyboard features
 func TestEnhancedKeyboardFeatures(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test function keys
 	err := client.SendFunctionKey(1, t128.ModifierKey{})
@@ -400,14 +389,14 @@ func TestEnhancedMouseFeatures(t *testing.T) {
 		assert.Equal(t, uint16(200), wheelUp.YPos)
 
 		wheelDown := t128.NewFastPathMouseWheelEvent(-120, 100, 200)
-		assert.Equal(t, uint16(t128.PTRFLAGS_WHEEL|t128.PTRFLAGS_WHEEL_NEGATIVE|120), wheelDown.PointerFlags)
+		assert.Equal(t, uint16(t128.PTRFLAGS_WHEEL|0x0188), wheelDown.PointerFlags)
 
 		// Test horizontal wheel events
 		hWheelRight := t128.NewFastPathMouseHorizontalWheelEvent(120, 100, 200)
 		assert.Equal(t, uint16(t128.PTRFLAGS_HWHEEL|120), hWheelRight.PointerFlags)
 
 		hWheelLeft := t128.NewFastPathMouseHorizontalWheelEvent(-120, 100, 200)
-		assert.Equal(t, uint16(t128.PTRFLAGS_HWHEEL|t128.PTRFLAGS_WHEEL_NEGATIVE|120), hWheelLeft.PointerFlags)
+		assert.Equal(t, uint16(t128.PTRFLAGS_HWHEEL|0x0188), hWheelLeft.PointerFlags)
 	})
 
 	t.Run("WheelEventSerialization", func(t *testing.T) {
@@ -447,17 +436,13 @@ func TestEnhancedMouseFeatures(t *testing.T) {
 		event := t128.NewFastPathMouseWheelEvent(largeDelta, 100, 200)
 		rotation := event.PointerFlags & t128.WheelRotationMask
 		assert.LessOrEqual(t, rotation, uint16(255))
-		assert.Equal(t, uint16(232), rotation) // magnitude 1000 & 0xFF = 232; sign bit (0x100) must stay clear
+		assert.Equal(t, uint16(255), rotation) // magnitude clamped to 255; sign bit (0x100) must stay clear
 	})
 }
 
 // TestUnicodeInput tests Unicode input functionality
 func TestUnicodeInput(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test Unicode string
 	err := client.SendUnicodeString("Hello, 世界!")
@@ -474,11 +459,7 @@ func TestUnicodeInput(t *testing.T) {
 
 // TestKeySequence tests key sequence functionality
 func TestKeySequence(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test key sequence
 	keys := []uint8{'H', 'e', 'l', 'l', 'o'}
@@ -496,11 +477,7 @@ func TestKeySequence(t *testing.T) {
 
 // TestStringInput tests string input functionality
 func TestStringInput(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test basic string
 	err := client.SendString("Hello, World!")
@@ -523,11 +500,7 @@ func TestStringInput(t *testing.T) {
 
 // TestSpecialKeys tests special key functionality
 func TestSpecialKeys(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test function keys
 	specialKeys := []string{"F1", "F2", "F3", "F4", "F5"}
@@ -766,11 +739,7 @@ func TestErrorHandling(t *testing.T) {
 
 // TestModifierKeyCombinations tests various modifier key combinations
 func TestModifierKeyCombinations(t *testing.T) {
-	client := NewClient(&Option{
-		Addr:     "localhost:3389",
-		UserName: "test",
-		Password: "test",
-	})
+	client := newPipeClient(t)
 
 	// Test all modifier combinations
 	modifiers := []t128.ModifierKey{
@@ -856,10 +825,10 @@ func TestScrollDirectionCombinations(t *testing.T) {
 			expectedFlags = t128.PTRFLAGS_WHEEL | 120
 		case t128.ScrollDown:
 			event = t128.NewFastPathMouseWheelEvent(-120, 100, 200)
-			expectedFlags = t128.PTRFLAGS_WHEEL | t128.PTRFLAGS_WHEEL_NEGATIVE | 120
+			expectedFlags = t128.PTRFLAGS_WHEEL | 0x0188
 		case t128.ScrollLeft:
 			event = t128.NewFastPathMouseHorizontalWheelEvent(-120, 100, 200)
-			expectedFlags = t128.PTRFLAGS_HWHEEL | t128.PTRFLAGS_WHEEL_NEGATIVE | 120
+			expectedFlags = t128.PTRFLAGS_HWHEEL | 0x0188
 		case t128.ScrollRight:
 			event = t128.NewFastPathMouseHorizontalWheelEvent(120, 100, 200)
 			expectedFlags = t128.PTRFLAGS_HWHEEL | 120
@@ -2016,4 +1985,17 @@ func BenchmarkMouseOperations(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		client.SendMouseMoveEvent(uint16(i%1920), uint16(i%1080))
 	}
+}
+
+// newPipeClient returns a client whose stream is one end of an in-memory
+// pipe; the other end is drained, so Send* methods exercise serialization
+// and the write path without a real RDP server.
+func newPipeClient(t *testing.T) *Client {
+	t.Helper()
+	client := NewClient(&Option{Addr: "localhost:3389", UserName: "test", Password: "test"})
+	local, remote := net.Pipe()
+	go func() { _, _ = io.Copy(io.Discard, remote) }()
+	client.stream = core.NewStreamFromConn(local, "localhost")
+	t.Cleanup(func() { client.stream.Close(); _ = remote.Close() })
+	return client
 }

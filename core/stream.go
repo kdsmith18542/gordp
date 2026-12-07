@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"sync/atomic"
 	"time"
 
 	"github.com/huin/asn1ber"
@@ -30,13 +31,15 @@ type Stream struct {
 	// Set it only for servers with self-signed certificates whose
 	// fingerprint has been confirmed out of band.
 	InsecureSkipVerify bool
+
+	closed atomic.Bool
 }
 
 // ensureIO lazily initializes the read/write functions. They must not
 // depend on Peek having been called first: a Write on a fresh Stream
 // previously dereferenced a nil function and panicked.
 func (s *Stream) ensureIO() error {
-	if s == nil || s.c == nil {
+	if !s.IsOpen() {
 		return io.ErrClosedPipe
 	}
 	if s.r == nil {
@@ -120,14 +123,31 @@ func (s *Stream) ChannelBindingToken() []byte {
 }
 
 func (s *Stream) Close() {
-	if s != nil && s.c != nil {
+	if s == nil {
+		return
+	}
+	s.closed.Store(true)
+	if s.c != nil {
 		_ = s.c.Close()
 	}
+}
+
+// IsOpen reports whether the stream has a connection that has not been closed.
+func (s *Stream) IsOpen() bool {
+	return s != nil && s.c != nil && !s.closed.Load()
 }
 
 // GetCurrentTimestamp returns the current timestamp in milliseconds since epoch
 func GetCurrentTimestamp() int64 {
 	return time.Now().UnixMilli()
+}
+
+// NewStreamFromConn wraps an already-established connection, e.g. one end
+// of net.Pipe in tests. TLS verification uses host as the ServerName.
+func NewStreamFromConn(conn net.Conn, host string) *Stream {
+	s := &Stream{c: conn, host: host}
+	ThrowError(s.ensureIO())
+	return s
 }
 
 func NewStream(addr string, tmOut time.Duration) *Stream {

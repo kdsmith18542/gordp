@@ -328,18 +328,12 @@ func (h *MouseHandler) sendPointerEvent(event *t128.TsFpPointerEvent) {
 
 	case event.PointerFlags&t128.PTRFLAGS_WHEEL != 0:
 		// Mouse wheel event
-		wheelDelta := int16(event.PointerFlags & t128.WheelRotationMask)
-		if event.PointerFlags&t128.PTRFLAGS_WHEEL_NEGATIVE != 0 {
-			wheelDelta = -wheelDelta
-		}
+		wheelDelta := t128.DecodeWheelRotation(event.PointerFlags)
 		err = h.client.SendMouseWheelEvent(wheelDelta, event.XPos, event.YPos)
 
 	case event.PointerFlags&t128.PTRFLAGS_HWHEEL != 0:
 		// Horizontal mouse wheel event
-		wheelDelta := int16(event.PointerFlags & t128.WheelRotationMask)
-		if event.PointerFlags&t128.PTRFLAGS_WHEEL_NEGATIVE != 0 {
-			wheelDelta = -wheelDelta
-		}
+		wheelDelta := t128.DecodeWheelRotation(event.PointerFlags)
 		err = h.client.SendMouseHorizontalWheelEvent(wheelDelta, event.XPos, event.YPos)
 
 	case event.PointerFlags&t128.PTRFLAGS_DOWN != 0:

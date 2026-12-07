@@ -105,38 +105,39 @@ func NewFastPathMouseButtonEvent(button MouseButton, down bool, xPos, yPos uint1
 
 // NewFastPathMouseWheelEvent creates a mouse wheel event
 func NewFastPathMouseWheelEvent(wheelDelta int16, xPos, yPos uint16) *TsFpPointerEvent {
-	flags := uint16(PTRFLAGS_WHEEL)
-	if wheelDelta < 0 {
-		flags |= PTRFLAGS_WHEEL_NEGATIVE
-	}
-
-	// Per MS-RDPBCGR TS_FP_POINTER_EVENT, the wheel rotation occupies
-	// bits 0-7 of pointerFlags (magnitude, 0-255) and bit 8
-	// (PTRFLAGS_WHEEL_NEGATIVE) carries the sign; WheelRotationMask
-	// (0x01FF) spans both. Mask the magnitude to 8 bits so a large
-	// positive delta cannot set the sign bit, and a negative delta
-	// encodes its absolute value instead of two's-complement bits.
-	rotation := uint16(absInt16(wheelDelta)) & 0x00FF
-
-	return NewFastPathPointerEvent(flags|rotation, xPos, yPos)
+	return NewFastPathPointerEvent(uint16(PTRFLAGS_WHEEL)|wheelRotation(wheelDelta), xPos, yPos)
 }
 
 // NewFastPathMouseHorizontalWheelEvent creates a horizontal mouse wheel event
 func NewFastPathMouseHorizontalWheelEvent(wheelDelta int16, xPos, yPos uint16) *TsFpPointerEvent {
-	flags := uint16(PTRFLAGS_HWHEEL)
-	if wheelDelta < 0 {
-		flags |= PTRFLAGS_WHEEL_NEGATIVE
-	}
-
-	// See NewFastPathMouseWheelEvent for the rotation encoding.
-	rotation := uint16(absInt16(wheelDelta)) & 0x00FF
-
-	return NewFastPathPointerEvent(flags|rotation, xPos, yPos)
+	return NewFastPathPointerEvent(uint16(PTRFLAGS_HWHEEL)|wheelRotation(wheelDelta), xPos, yPos)
 }
 
-func absInt16(v int16) int16 {
-	if v < 0 {
-		return -v
+// wheelRotation encodes a wheel delta into the WheelRotationMask (0x01FF)
+// bits of pointerFlags. The field is a 9-bit two's-complement value whose
+// sign bit is PTRFLAGS_WHEEL_NEGATIVE: -120 encodes as 0x188, +120 as 0x078
+// (MS-RDPBCGR TS_FP_POINTER_EVENT; FreeRDP encodes negatives as 0x100-n).
+// The magnitude is clamped to 255, the largest value the field can carry.
+func wheelRotation(delta int16) uint16 {
+	mag := int32(delta)
+	if mag < 0 {
+		mag = -mag
 	}
-	return v
+	if mag > 0xFF {
+		mag = 0xFF
+	}
+	if delta < 0 {
+		return uint16(0x200-mag) & WheelRotationMask
+	}
+	return uint16(mag)
+}
+
+// DecodeWheelRotation is the inverse of the wheel encoding: it returns the
+// signed delta carried in the WheelRotationMask bits of pointerFlags.
+func DecodeWheelRotation(pointerFlags uint16) int16 {
+	rot := int16(pointerFlags & WheelRotationMask)
+	if pointerFlags&PTRFLAGS_WHEEL_NEGATIVE != 0 {
+		rot -= 0x200
+	}
+	return rot
 }

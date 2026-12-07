@@ -6,7 +6,7 @@
 
 > **🎨 GUI coming soon!** A modern graphical user interface is in development to complement the command-line client.
 
-GoRDP is a comprehensive, production-grade implementation of the Remote Desktop Protocol (RDP) client in Go. This library provides full RDP protocol support including input handling, clipboard integration, audio redirection, device redirection, and multi-monitor support.
+GoRDP is an in-progress implementation of the Remote Desktop Protocol (RDP) client in Go. This library provides full RDP protocol support including input handling, clipboard integration, audio redirection, device redirection, and multi-monitor support.
 
 ## 🚀 Features
 
@@ -417,11 +417,12 @@ monitors := []mcs.MonitorLayout{
 
 ## 🔒 Security Features
 
-- **NLA Authentication** - Network Level Authentication
-- **Certificate Validation** - Server certificate verification
-- **Encrypted Communication** - All data encrypted in transit
-- **Credential Security** - Secure credential handling
-- **FIPS Compliance** - Federal Information Processing Standards
+- **TLS and NLA (CredSSP)** - connections use `PROTOCOL_SSL` or `PROTOCOL_HYBRID`
+- **Certificate verification on by default** - the server certificate is checked against the system roots with the dial host as ServerName, TLS 1.2 minimum
+- **No plaintext fallback** - Standard RDP Security is not implemented, so servers that only offer `PROTOCOL_RDP` are refused rather than sent credentials unencrypted
+- **No credentials in logs** - the default log level is INFO and PDUs are no longer hex-dumped
+
+> **Breaking change:** certificate verification used to be skipped. Most Windows RDP hosts use a self-signed certificate, so connecting to one now fails with an x509 error. Install a trusted certificate on the host, or, after confirming the certificate out of band, set `InsecureSkipVerify: true` in `gordp.Option`.
 
 ## 🚀 Performance
 
@@ -504,7 +505,7 @@ For support and questions:
 
 ## 📊 Status
 
-This project is **production-ready** and actively maintained. All core RDP features are implemented and thoroughly tested.
+This project is **not production-ready**. Connection, TLS/NLA and basic input work; virtual channels, keyboard scancodes and the bitmap cache have known protocol gaps.
 
 ---
 
